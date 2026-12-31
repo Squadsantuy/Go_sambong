@@ -80,7 +80,6 @@ SG.flushShard = function (name) {
 SG.attachListeners = function () {
   if (!SG.db) return;
 
-  // Listener per-order (anti rebutan antar driver)
   if (SG._ordersUnsub) SG._ordersUnsub();
   SG._ordersUnsub = SG.db.collection(SG.CONFIG.CLOUD_COLLECTION)
     .doc("orders_live")
