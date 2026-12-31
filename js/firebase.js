@@ -2,10 +2,59 @@ window.SG = window.SG || {};
 
 SG.db = null;
 SG.permissionDeniedShown = false;
+SG._ordersUnsub = null;
 
 SG.setCloudStatus = function (txt) {
   var el = document.getElementById("cloud-status-text");
   if (el) el.textContent = txt;
+};
+
+SG.upsertOrderDoc = function (orderObj) {
+  SG.saveLocal();
+  if (!SG.db || !orderObj || !orderObj.id) return Promise.resolve(false);
+  return SG.db.collection(SG.CONFIG.CLOUD_COLLECTION)
+    .doc("orders_live")
+    .collection("items")
+    .doc(orderObj.id)
+    .set(Object.assign({}, orderObj, { updatedAt: Date.now() }), { merge: true })
+    .then(function () {
+      SG.setCloudStatus("Aktif • Cloud");
+      return true;
+    })
+    .catch(function () {
+      return SG.flushShard("orders_live");
+    });
+};
+
+SG.acceptOrderTransaction = function (orderId, driverUser) {
+  if (!SG.db || !driverUser) {
+    return Promise.resolve({ ok: false, reason: "offline" });
+  }
+  var docRef = SG.db.collection(SG.CONFIG.CLOUD_COLLECTION)
+    .doc("orders_live")
+    .collection("items")
+    .doc(orderId);
+
+  return SG.db.runTransaction(function (tx) {
+    return tx.get(docRef).then(function (snap) {
+      if (!snap.exists) {
+        return { ok: false, reason: "not_found" };
+      }
+      var cur = snap.data() || {};
+      if (cur.status !== "Menunggu Driver" || (cur.driverId && cur.driverId !== "")) {
+        return { ok: false, reason: "taken", takenBy: cur.driver || "driver lain" };
+      }
+      var updated = Object.assign({}, cur, {
+        status: "Diproses",
+        driver: driverUser.name,
+        driverId: driverUser.id,
+        driverPlate: driverUser.plateNumber || "-",
+        acceptedAt: Date.now()
+      });
+      tx.set(docRef, updated, { merge: true });
+      return { ok: true, order: updated };
+    });
+  });
 };
 
 SG.flushShard = function (name) {
@@ -30,6 +79,25 @@ SG.flushShard = function (name) {
 
 SG.attachListeners = function () {
   if (!SG.db) return;
+
+  // Listener per-order (anti rebutan antar driver)
+  if (SG._ordersUnsub) SG._ordersUnsub();
+  SG._ordersUnsub = SG.db.collection(SG.CONFIG.CLOUD_COLLECTION)
+    .doc("orders_live")
+    .collection("items")
+    .orderBy("updatedAt", "desc")
+    .limit(50)
+    .onSnapshot(function (qs) {
+      if (!qs || qs.empty) return;
+      var list = [];
+      qs.forEach(function (doc) { list.push(doc.data()); });
+      SG.handleIncomingOrders(list);
+      SG.state.orders = list;
+      SG.saveLocal();
+      if (SG.state.activeTab === "aktivitas" && SG.switchBottomTab) SG.switchBottomTab("aktivitas");
+      else if (SG.renderPortal) SG.renderPortal();
+    }, function () {});
+
   ["users_registry", "orders_live", "settings_live"].forEach(function (docName) {
     SG.db.collection(SG.CONFIG.CLOUD_COLLECTION).doc(docName).onSnapshot(function (snap) {
       if (!snap || !snap.exists) return;
@@ -40,7 +108,7 @@ SG.attachListeners = function () {
         if (SG.renderBalance) SG.renderBalance();
         if (SG.renderPortal) SG.renderPortal();
       }
-      if (docName === "orders_live" && Array.isArray(d.orders)) {
+      if (docName === "orders_live" && Array.isArray(d.orders) && (!SG._ordersUnsub)) {
         SG.handleIncomingOrders(d.orders);
         SG.state.orders = d.orders;
         if (Array.isArray(d.menus) && d.menus.length) SG.state.menus = d.menus;
