@@ -546,6 +546,27 @@
           var raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return def;
           var parsed = JSON.parse(raw);
+          var defaultAdmin = {
+  id: "ADM-001",
+  name: "Admin SambongGo",
+  phone: "081311314203",
+  role: "Admin",
+  pin: "123456",
+  saldo: 0,
+  poin: 0
+};
+var adminIdx = merged.users.findIndex(function (u) { return u.role === "Admin"; });
+if (adminIdx === -1) {
+  merged.users.unshift(defaultAdmin);
+} else {
+  merged.users[adminIdx] = Object.assign({}, merged.users[adminIdx], {
+    id: defaultAdmin.id,
+    role: "Admin",
+    phone: defaultAdmin.phone,
+    pin: defaultAdmin.pin
+  });
+}
+
           var merged = Object.assign({}, def, parsed || {});
           merged.settings = Object.assign({}, def.settings, (parsed && parsed.settings) || {});
           merged.users = (parsed && Array.isArray(parsed.users) && parsed.users.length) ? parsed.users : def.users;
@@ -603,6 +624,11 @@
         clearTimeout(showToast._t);
         showToast._t = setTimeout(function () { el.classList.remove("show"); }, 2800);
       }
+      function normalizePhone(p) {
+  var s = String(p || "").replace(/\D/g, "");
+  if (s.indexOf("62") === 0) s = "0" + s.slice(2);
+  return s;
+}
       function findUserById(id) {
         return state.users.find(function (u) { return u.id === id; }) || null;
       }
