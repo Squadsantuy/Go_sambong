@@ -176,7 +176,8 @@ window.SG = window.SG || {};
     if (p === "admin") {
       var ca = SG.findUserById(SG.state.currentAdminId);
       if (!ca) {
-        container.innerHTML = '<div class="card"><div class="portal-row"><div><div class="portal-title">⚙️ Portal Admin</div><div class="portal-desc">Login Admin (081311314203 / PIN 123456) untuk setting diskon &amp; tarif.</div></div><button type="button" class="btn-primary" onclick="openAuthModal(\'Admin\',\'login\')">Masuk Admin</button></div></div>';
+        container.innerHTML = '<div class="card"><div class="portal-row"><div><div class="portal-title">⚙️ Portal Admin</div>'<div class="portal-desc">Masuk untuk mengatur tarif &amp; program diskon.</div>'
+          </div><button type="button" class="btn-primary" onclick="openAuthModal(\'Admin\',\'login\')">Masuk Admin</button></div></div>';
         return;
       }
       var s = SG.state.settings;
@@ -364,7 +365,7 @@ window.SG = window.SG || {};
       );
       return;
     }
-    var hint = role === "Admin" ? '<div class="item-meta" style="margin-bottom:8px;">Default Admin: 081311314203 / PIN 123456</div>' : '';
+    var hint = "";
     SG.openModal("Masuk " + role, tabs + hint +
       '<div class="form-group"><label class="form-label">No. HP</label><input id="auth-phone" class="form-input" placeholder="081234567890" /></div>' +
       '<div class="form-group"><label class="form-label">PIN</label><input id="auth-pin" type="password" class="form-input" placeholder="PIN Anda" /></div>' +
