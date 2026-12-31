@@ -87,25 +87,18 @@ SG.handleIncomingOrders = function (orders) {
     SG.seedKnownOrders(orders);
     return;
   }
+  var activeDriver = SG.findUserById ? SG.findUserById(SG.state.currentDriverId) : null;
+  var driverReady = !!(activeDriver && activeDriver.isOnline !== false);
+
   orders.forEach(function (o) {
     if (!o || !o.id || SG.knownOrderIds.has(o.id)) return;
     SG.knownOrderIds.add(o.id);
 
     if (o.status === "Menunggu Driver") {
-      //notifikasi driver
-var activeDriver = SG.findUserById(SG.state.currentDriverId);
-var driverReady = activeDriver && activeDriver.isOnline !== false;
-if (o.status === "Menunggu Driver") {
-  if (driverReady) {
-    SG.addLog("🛵 Order baru masuk #" + o.id + " (" + o.serviceName + ") • " + SG.formatRp(o.price));
-    SG.pushSystemNotification("Order Baru Masuk!", "#" + o.id + " " + o.serviceName + " • " + SG.formatRp(o.price));
-  }
-  if (o.merchantId && (SG.state.currentMerchantId === o.merchantId || SG.state.activePortal === "merchant")) {
-    SG.addLog("🏪 Pesanan toko baru #" + o.id + " (" + o.serviceName + ") • " + SG.formatRp(o.price));
-    SG.pushSystemNotification("Pesanan Toko Baru!", "#" + o.id + " " + o.serviceName + " • " + SG.formatRp(o.price));
-  }
-}
-      // Notifikasi ke Merchant jika pesanan kuliner/toko miliknya
+      if (driverReady) {
+        SG.addLog("🛵 Order baru masuk #" + o.id + " (" + o.serviceName + ") • " + SG.formatRp(o.price));
+        SG.pushSystemNotification("Order Baru Masuk!", "#" + o.id + " " + o.serviceName + " • " + SG.formatRp(o.price));
+      }
       if (o.merchantId && (SG.state.currentMerchantId === o.merchantId || SG.state.activePortal === "merchant")) {
         SG.addLog("🏪 Pesanan toko baru #" + o.id + " (" + o.serviceName + ") • " + SG.formatRp(o.price));
         SG.pushSystemNotification("Pesanan Toko Baru!", "#" + o.id + " " + o.serviceName + " • " + SG.formatRp(o.price));
