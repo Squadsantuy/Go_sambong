@@ -391,6 +391,35 @@ window.SG = window.SG || {};
     SG.renderPortal();
     SG.showToast("Order #" + ord.id + " selesai!");
   };
+    SG.cancelOrder = function (orderId) {
+    var ord = SG.findOrderById(orderId);
+    if (!ord) return;
+    if (ord.status === "Selesai" || ord.status === "Dibatalkan") {
+      SG.showToast("Order sudah tidak bisa dibatalkan.");
+      return;
+    }
+
+    // Refund otomatis jika sebelumnya bayar pakai Saldo SambongGo
+    if (ord.payMethod === "Saldo SambongGo" && ord.customerId) {
+      var cu = SG.findUserById(ord.customerId);
+      if (cu) {
+        cu.saldo = Number(cu.saldo || 0) + Number(ord.price || 0);
+        SG.flushShard("users_registry");
+      }
+    }
+
+    ord.status = "Dibatalkan";
+    SG.addLog("Order #" + ord.id + " dibatalkan.");
+    SG.flushShard("orders_live");
+    SG.upsertOrderDoc(ord);
+    SG.renderBalance();
+    SG.renderPortal();
+    if (SG.state.activeTab === "aktivitas" && SG.switchBottomTab) {
+      SG.switchBottomTab("aktivitas");
+    }
+    SG.showToast("Order #" + ord.id + " dibatalkan.");
+  };
+
 
   /* ================= AUTH ================= */
   SG.openModal = function (title, html) {
