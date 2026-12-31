@@ -451,7 +451,7 @@
     (function () {
       "use strict";
 
-      var STORAGE_KEY = "sambonggo_tuban_state_v3";
+      var STORAGE_KEY = "sambonggo_tuban_state_v4";
       var THEME_KEY = "sambonggo_theme_v1";
       var CLOUD_COLLECTION = "sambonggo_tuban";
 
@@ -463,6 +463,16 @@
         messagingSenderId: "651646095552",
         appId: "1:651646095552:web:aea961b1c6bee5f4ef1d25",
         measurementId: "G-QLSK04GX9N"
+      };
+
+      var DEFAULT_ADMIN = {
+        id: "ADM-001",
+        name: "Admin SambongGo",
+        phone: "081311314203",
+        role: "Admin",
+        pin: "123456",
+        saldo: 0,
+        poin: 0
       };
 
       var SERVICES = [
@@ -487,6 +497,28 @@
       var mapMarker = null;
       var mapTarget = "pickup";
       var mapPicked = { lat: -6.8976, lng: 112.0468, address: "" };
+
+      function normalizePhone(p) {
+        var s = String(p || "").replace(/\D/g, "");
+        if (s.indexOf("62") === 0) s = "0" + s.slice(2);
+        return s;
+      }
+
+      function ensureAdminAccount(usersList) {
+        var list = Array.isArray(usersList) ? usersList.slice() : [];
+        var adminIdx = list.findIndex(function (u) { return u && u.role === "Admin"; });
+        if (adminIdx === -1) {
+          list.unshift(Object.assign({}, DEFAULT_ADMIN));
+        } else {
+          list[adminIdx] = Object.assign({}, list[adminIdx], {
+            id: DEFAULT_ADMIN.id,
+            role: "Admin",
+            phone: DEFAULT_ADMIN.phone,
+            pin: DEFAULT_ADMIN.pin
+          });
+        }
+        return list;
+      }
 
       function getDefaultState() {
         return {
@@ -519,7 +551,7 @@
             ]
           },
           users: [
-            { id: "ADM-001", name: "Admin SambongGo", phone: "081311314203", role: "Admin", pin: "123456", saldo: 0, poin: 0 },
+            Object.assign({}, DEFAULT_ADMIN),
             { id: "USR-001", name: "Budi Santoso", phone: "081234567890", role: "Customer", pin: "112233", saldo: 110000, poin: 120 },
             { id: "DRV-001", name: "Agus Pratama", phone: "081298765432", role: "Driver", pin: "445566", saldo: 45000, isOnline: true, plateNumber: "S 4620 EV" },
             { id: "MRC-001", name: "Warung Bu Siti", phone: "081355556666", role: "Merchant", pin: "556677", saldo: 185000, isOpen: true, storeAddress: "Dusun Sambong RT 03/02, Ronggomulyo, Tuban" },
@@ -546,33 +578,10 @@
           var raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return def;
           var parsed = JSON.parse(raw);
-          var defaultAdmin = {
-  id: "ADM-001",
-  name: "Admin SambongGo",
-  phone: "081311314203",
-  role: "Admin",
-  pin: "123456",
-  saldo: 0,
-  poin: 0
-};
-var adminIdx = merged.users.findIndex(function (u) { return u.role === "Admin"; });
-if (adminIdx === -1) {
-  merged.users.unshift(defaultAdmin);
-} else {
-  merged.users[adminIdx] = Object.assign({}, merged.users[adminIdx], {
-    id: defaultAdmin.id,
-    role: "Admin",
-    phone: defaultAdmin.phone,
-    pin: defaultAdmin.pin
-  });
-}
-
           var merged = Object.assign({}, def, parsed || {});
           merged.settings = Object.assign({}, def.settings, (parsed && parsed.settings) || {});
           merged.users = (parsed && Array.isArray(parsed.users) && parsed.users.length) ? parsed.users : def.users;
-          if (!merged.users.some(function (u) { return u.role === "Admin"; })) {
-            merged.users.unshift(def.users[0]);
-          }
+          merged.users = ensureAdminAccount(merged.users);
           merged.menus = (parsed && Array.isArray(parsed.menus) && parsed.menus.length) ? parsed.menus : def.menus;
           merged.orders = (parsed && Array.isArray(parsed.orders)) ? parsed.orders : def.orders;
           merged.logs = (parsed && Array.isArray(parsed.logs)) ? parsed.logs : def.logs;
@@ -624,11 +633,6 @@ if (adminIdx === -1) {
         clearTimeout(showToast._t);
         showToast._t = setTimeout(function () { el.classList.remove("show"); }, 2800);
       }
-      function normalizePhone(p) {
-  var s = String(p || "").replace(/\D/g, "");
-  if (s.indexOf("62") === 0) s = "0" + s.slice(2);
-  return s;
-}
       function findUserById(id) {
         return state.users.find(function (u) { return u.id === id; }) || null;
       }
@@ -665,7 +669,7 @@ if (adminIdx === -1) {
             if (!snap || !snap.exists) return;
             var d = snap.data() || {};
             if (docName === "users_registry" && Array.isArray(d.users) && d.users.length) {
-              state.users = d.users; saveLocal(); renderBalance(); renderPortal();
+              state.users = ensureAdminAccount(d.users); saveLocal(); renderBalance(); renderPortal();
             }
             if (docName === "orders_live" && Array.isArray(d.orders)) {
               state.orders = d.orders;
@@ -974,7 +978,7 @@ if (adminIdx === -1) {
         if (p === "admin") {
           var ca = findUserById(state.currentAdminId);
           if (!ca) {
-            container.innerHTML = '<div class="card"><div class="portal-row"><div><div class="portal-title">⚙️ Portal Admin</div><div class="portal-desc">Login Admin untuk setting program diskon &amp; tarif.</div></div><button type="button" class="btn-primary" onclick="openAuthModal(\'Admin\',\'login\')">Masuk Admin</button></div></div>';
+            container.innerHTML = '<div class="card"><div class="portal-row"><div><div class="portal-title">⚙️ Portal Admin</div><div class="portal-desc">Login Admin (081311314203 / PIN 123456) untuk setting diskon &amp; tarif.</div></div><button type="button" class="btn-primary" onclick="openAuthModal(\'Admin\',\'login\')">Masuk Admin</button></div></div>';
             return;
           }
           var s = state.settings;
@@ -1162,7 +1166,8 @@ if (adminIdx === -1) {
           );
           return;
         }
-        openModal("Masuk " + role, tabs +
+        var hint = role === "Admin" ? '<div class="item-meta" style="margin-bottom:8px;">Default Admin: 081311314203 / PIN 123456</div>' : '';
+        openModal("Masuk " + role, tabs + hint +
           '<div class="form-group"><label class="form-label">No. HP</label><input id="auth-phone" class="form-input" placeholder="081234567890" /></div>' +
           '<div class="form-group"><label class="form-label">PIN</label><input id="auth-pin" type="password" class="form-input" placeholder="PIN Anda" /></div>' +
           '<button type="button" class="btn-primary btn-full" onclick="submitAuth(\'' + role + '\')">Masuk</button>'
@@ -1170,12 +1175,12 @@ if (adminIdx === -1) {
       }
       function submitRegister(role) {
         var name = (document.getElementById("reg-name").value || "").trim();
-        var phone = (document.getElementById("reg-phone").value || "").trim();
-        var pin = (document.getElementById("reg-pin").value || "").trim();
+        var phone = normalizePhone(document.getElementById("reg-phone").value);
+        var pin = String(document.getElementById("reg-pin").value || "").trim();
         var extraEl = document.getElementById("reg-extra");
         var extra = extraEl ? extraEl.value.trim() : "";
         if (!name || !phone || pin.length < 4) { showToast("Lengkapi nama, No. HP, dan PIN min. 4 digit."); return; }
-        if (state.users.some(function (u) { return u.role === role && u.phone === phone; })) {
+        if (state.users.some(function (u) { return u.role === role && normalizePhone(u.phone) === phone; })) {
           showToast("No. HP sudah terdaftar sebagai " + role + "."); return;
         }
         var prefix = role === "Driver" ? "DRV-" : (role === "Merchant" ? "MRC-" : "USR-");
@@ -1193,10 +1198,12 @@ if (adminIdx === -1) {
         showToast("Berhasil daftar sebagai " + role + "!");
       }
       function submitAuth(role) {
-        var phone = (document.getElementById("auth-phone").value || "").trim();
-        var pin = (document.getElementById("auth-pin").value || "").trim();
-        var u = state.users.find(function (x) { return x.role === role && x.phone === phone && String(x.pin) === pin; });
-        if (!u) { showToast("No. HP atau PIN salah."); return; }
+        var phone = normalizePhone(document.getElementById("auth-phone").value);
+        var pin = String(document.getElementById("auth-pin").value || "").trim();
+        var u = state.users.find(function (x) {
+          return x.role === role && normalizePhone(x.phone) === phone && String(x.pin).trim() === pin;
+        });
+        if (!u) { showToast("No. HP atau PIN salah untuk " + role + "."); return; }
         if (role === "Customer") state.currentUserId = u.id;
         if (role === "Driver") state.currentDriverId = u.id;
         if (role === "Merchant") state.currentMerchantId = u.id;
