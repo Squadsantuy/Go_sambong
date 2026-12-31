@@ -89,7 +89,7 @@ window.SG = window.SG || {};
     SG.renderPortal();
   };
 
-  SG.switchBottomTab = function (tab) {
+    SG.switchBottomTab = function (tab) {
     SG.state.activeTab = tab;
     SG.saveLocal();
     document.querySelectorAll(".bnav-btn").forEach(function (b) {
@@ -104,11 +104,16 @@ window.SG = window.SG || {};
     if (tab === "aktivitas") {
       container.innerHTML = '<div class="card"><div class="section-head"><div class="section-title">🧾 Riwayat Pesanan</div><span class="badge-green">' + SG.state.orders.length + ' Order</span></div><div style="display:flex;flex-direction:column;gap:8px;">' +
         SG.state.orders.map(function (o) {
-          var badge = o.status === "Selesai" ? "badge-green" : (o.status === "Diproses" ? "badge-blue" : "badge-amber");
+          var badge = o.status === "Selesai"
+            ? "badge-green"
+            : (o.status === "Diproses" ? "badge-blue" : (o.status === "Dibatalkan" ? "badge-danger" : "badge-amber"));
           var driverInfo = o.driver
             ? '<div class="item-meta">🛵 Driver: <strong>' + SG.escapeHtml(o.driver) + '</strong> (' + SG.escapeHtml(o.driverPlate || "-") + ')</div>'
             : '';
-          return '<div class="item-card-col"><div class="portal-row"><div class="item-name">#' + SG.escapeHtml(o.id) + ' • ' + SG.escapeHtml(o.serviceName) + '</div><span class="' + badge + '">' + SG.escapeHtml(o.status) + '</span></div><div class="item-meta">' + SG.escapeHtml(o.route) + '</div>' + driverInfo + '<div class="portal-row"><span class="item-meta">' + SG.escapeHtml(o.payMethod) + ' • ' + SG.escapeHtml(o.time) + '</span><strong style="color:var(--neon-cyan);">' + SG.formatRp(o.price) + '</strong></div></div>';
+          var cancelBtn = (o.status === "Menunggu Driver" || o.status === "Diproses")
+            ? '<button type="button" class="btn-danger" style="margin-top:6px;" onclick="cancelOrder(\'' + SG.escapeHtml(o.id) + '\')">Batalkan Order</button>'
+            : '';
+          return '<div class="item-card-col"><div class="portal-row"><div class="item-name">#' + SG.escapeHtml(o.id) + ' • ' + SG.escapeHtml(o.serviceName) + '</div><span class="' + badge + '">' + SG.escapeHtml(o.status) + '</span></div><div class="item-meta">' + SG.escapeHtml(o.route) + '</div>' + driverInfo + '<div class="portal-row"><span class="item-meta">' + SG.escapeHtml(o.payMethod) + ' • ' + SG.escapeHtml(o.time) + '</span><strong style="color:var(--neon-cyan);">' + SG.formatRp(o.price) + '</strong></div>' + cancelBtn + '</div>';
         }).join("") + '</div></div>';
     } else if (tab === "chat") {
       container.innerHTML = '<div class="card"><div class="section-title" style="margin-bottom:8px;">💬 Call Center Tuban</div><div style="display:flex;flex-direction:column;gap:8px;">' +
@@ -127,6 +132,7 @@ window.SG = window.SG || {};
           : '<div class="form-row-2"><button type="button" class="btn-primary" onclick="openAuthModal(\'Customer\',\'login\')">Masuk</button><button type="button" class="btn-outline" onclick="openAuthModal(\'Customer\',\'register\')">Daftar Baru</button></div>') + '</div>';
     }
   };
+
 
   SG.renderPortal = function () {
     var container = document.getElementById("portal-container");
@@ -579,6 +585,8 @@ window.SG = window.SG || {};
   window.completeOrder = SG.completeOrder;
   window.requestNotifyPermission = SG.requestNotifyPermission;
   window.syncOrderTotalsDOM = SG.syncOrderTotalsDOM;
+  window.cancelOrder = SG.cancelOrder;
+
 
   /* ================= BOOT & PWA SW REGISTER ================= */
   var savedTheme = "dark";
