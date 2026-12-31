@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#041f22" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SambongGo Tuban" />
+  <title>SambongGo Tuban — Ojek, Kurir, Kuliner &amp; Jasa Warga</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Leaflet Map (OpenStreetMap Gratis) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Firebase Compat SDK v10 -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --tosca: #00c0b7;
+      --tosca-deep: #02AABD;
+      --tosca-dark: #0097A7;
+      --neon-cyan: #00fff0;
+      --neon-mint: #38EF7D;
+      --bg-outer: #021214;
+      --shell-grad: linear-gradient(180deg, #052529 0%, #031619 100%);
+      --glass: rgba(12, 46, 52, 0.58);
+      --glass-strong: rgba(8, 34, 39, 0.90);
+      --glass-border: rgba(0, 255, 240, 0.22);
+      --glass-border-soft: rgba(0, 192, 183, 0.16);
+      --text: #ecfeff;
+      --muted: #8ec5c7;
+      --danger: #ff5c77;
+      --danger-bg: rgba(255, 92, 119, 0.15);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.15);
+      --blue: #38bdf8;
+      --blue-bg: rgba(56, 189, 248, 0.15);
+      --input-bg: rgba(3, 22, 26, 0.80);
+      --accent-ink: #022022;
+    }
+
+    body[data-theme="light"] {
+      --neon-cyan: #007f7a;
+      --neon-mint: #059669;
+      --bg-outer: #e6f6f5;
+      --shell-grad: linear-gradient(180deg, #f5fbfb 0%, #e6f4f3 100%);
+      --glass: rgba(255, 255, 255, 0.86);
+      --glass-strong: rgba(255, 255, 255, 0.97);
+      --glass-border: rgba(0, 151, 167, 0.28);
+      --glass-border-soft: rgba(0, 151, 167, 0.18);
+      --text: #06282c;
+      --muted: #456b70;
+      --danger: #dc2626;
+      --danger-bg: rgba(220, 38, 38, 0.12);
+      --amber: #b45309;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+      --blue: #0284c7;
+      --blue-bg: rgba(2, 132, 199, 0.14);
+      --input-bg: #ffffff;
+      --accent-ink: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(0, 192, 183, 0.24), transparent 42%),
+        radial-gradient(circle at 85% 80%, rgba(56, 239, 125, 0.14), transparent 45%),
+        var(--bg-outer);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      width: 100%; max-width: 430px; min-height: 100vh;
+      background: var(--shell-grad);
+      position: relative; display: flex; flex-direction: column;
+      box-shadow: 0 0 60px rgba(0, 192, 183, 0.16), 0 20px 50px rgba(0, 0, 0, 0.35);
+      border-left: 1px solid var(--glass-border-soft);
+      border-right: 1px solid var(--glass-border-soft);
+      padding-bottom: 84px;
+    }
+
+    .app-header {
+      background: linear-gradient(135deg, rgba(0, 192, 183, 0.90) 0%, rgba(2, 170, 189, 0.86) 60%, rgba(16, 185, 129, 0.82) 100%);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--glass-border);
+      color: #fff; padding: 16px 14px 32px;
+      border-bottom-left-radius: 26px; border-bottom-right-radius: 26px;
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: rgba(4, 28, 32, 0.35); border: 1px solid rgba(255, 255, 255, 0.45);
+      display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;
+    }
+    .brand-title { font-size: 16px; font-weight: 800; line-height: 1.15; white-space: nowrap; }
+    .cloud-badge {
+      display: inline-flex; align-items: center; gap: 6px; margin-top: 4px;
+      padding: 2px 9px; border-radius: 999px;
+      background: rgba(2, 24, 28, 0.28); border: 1px solid rgba(255, 255, 255, 0.32);
+      font-size: 10px; font-weight: 700; color: #f0fdfa;
+    }
+    .cloud-dot { width: 7px; height: 7px; border-radius: 50%; background: #38EF7D; box-shadow: 0 0 8px #38EF7D; }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      background: rgba(4, 28, 32, 0.35); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer;
+    }
+    .btn-header-auth {
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: rgba(2, 28, 32, 0.42); color: #fff;
+      padding: 7px 11px; border-radius: 999px; font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .promo-banner {
+      margin-top: 12px; padding: 10px 12px; border-radius: 14px;
+      background: rgba(2, 24, 28, 0.32); border: 1px solid rgba(255, 255, 255, 0.25);
+      font-size: 11px; line-height: 1.45; color: #f0fdfa;
+    }
+    .location-line { margin-top: 9px; font-size: 11px; color: #e6fffb; font-weight: 600; }
+
+    .main-content { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--glass); backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border-soft); border-radius: 20px; padding: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    }
+    .saldo-card { margin-top: -28px; background: var(--glass-strong); border: 1px solid var(--glass-border); }
+    .saldo-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .saldo-label { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+    .saldo-val { font-size: 22px; font-weight: 800; color: var(--neon-cyan); margin-top: 2px; }
+    .poin-val { font-size: 14.5px; font-weight: 800; color: var(--neon-mint); margin-top: 2px; text-align: right; }
+    .quick-actions {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--glass-border-soft);
+    }
+    .qa-btn {
+      background: transparent; border: none; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      cursor: pointer; font-size: 11px; font-weight: 700; color: var(--text);
+    }
+    .qa-icon {
+      width: 40px; height: 40px; border-radius: 13px;
+      background: rgba(0, 192, 183, 0.14); border: 1px solid var(--glass-border);
+      display: flex; align-items: center; justify-content: center; font-size: 17px;
+    }
+
+    .role-strip { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; }
+    .role-strip::-webkit-scrollbar { display: none; }
+    .role-pill {
+      flex: 0 0 auto; white-space: nowrap; padding: 8px 13px; border-radius: 999px;
+      border: 1px solid var(--glass-border-soft);
+      background: var(--glass); color: var(--text); font-size: 11.5px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .role-pill.active {
+      background: linear-gradient(135deg, var(--tosca) 0%, var(--neon-mint) 100%);
+      color: var(--accent-ink); border-color: var(--tosca-dark); font-weight: 800;
+    }
+
+    .portal-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .portal-title { font-size: 14.5px; font-weight: 800; color: var(--text); }
+    .portal-desc { font-size: 11.5px; color: var(--muted); line-height: 1.45; margin-top: 2px; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 11px; }
+    .section-title { font-size: 14px; font-weight: 800; color: var(--text); }
+    .section-badge {
+      font-size: 10px; font-weight: 800; color: var(--neon-cyan);
+      padding: 3px 9px; border-radius: 999px;
+      background: rgba(0, 192, 183, 0.14); border: 1px solid var(--glass-border);
+    }
+    .services-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .svc-item {
+      background: var(--input-bg); border: 1px solid var(--glass-border-soft);
+      border-radius: 16px; padding: 10px 4px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      cursor: pointer; text-align: center;
+    }
+    .svc-icon {
+      width: 44px; height: 44px; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(0, 192, 183, 0.22), rgba(56, 239, 125, 0.14));
+      border: 1px solid var(--glass-border-soft);
+      display: flex; align-items: center; justify-content: center; font-size: 21px;
+    }
+    .svc-name { font-size: 10px; font-weight: 700; color: var(--text); line-height: 1.25; }
+
+    .promo-carousel { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; }
+    .promo-carousel::-webkit-scrollbar { display: none; }
+    .promo-card-item {
+      flex: 0 0 232px; border-radius: 16px; overflow: hidden;
+      border: 1px solid var(--glass-border-soft); background: var(--input-bg);
+    }
+    .promo-card-img { width: 100%; height: 82px; display: flex; align-items: center; justify-content: center; font-size: 28px; background: rgba(0, 192, 183, 0.16); }
+    .promo-card-body { padding: 9px 11px; }
+    .promo-card-title { font-size: 12px; font-weight: 800; color: var(--neon-cyan); }
+    .promo-card-desc { font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--tosca) 0%, var(--tosca-deep) 55%, var(--neon-mint) 100%);
+      color: var(--accent-ink); border: none; border-radius: 12px; padding: 10px 14px;
+      font-size: 12px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-outline {
+      background: var(--input-bg); color: var(--text);
+      border: 1px solid var(--glass-border); border-radius: 11px;
+      padding: 7px 11px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .btn-danger {
+      background: var(--danger-bg); color: var(--danger);
+      border: 1px solid rgba(255, 92, 119, 0.45); border-radius: 11px;
+      padding: 7px 11px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+    }
+    .btn-inline {
+      background: rgba(0, 192, 183, 0.14); color: var(--neon-cyan);
+      border: 1px solid var(--glass-border); border-radius: 11px;
+      padding: 8px 10px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .btn-full { width: 100%; }
+
+    .badge-green { display: inline-block; padding: 3px 9px; border-radius: 999px; background: rgba(16, 185, 129, 0.16); color: var(--neon-mint); font-size: 10px; font-weight: 800; }
+    .badge-blue { display: inline-block; padding: 3px 9px; border-radius: 999px; background: var(--blue-bg); color: var(--blue); font-size: 10px; font-weight: 800; }
+    .badge-amber { display: inline-block; padding: 3px 9px; border-radius: 999px; background: var(--amber-bg); color: var(--amber); font-size: 10px; font-weight: 800; }
+
+    .form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 9px; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .form-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .form-input, .form-select, .form-textarea {
+      width: 100%; padding: 9px 11px; border-radius: 12px;
+      border: 1px solid var(--glass-border); background: var(--input-bg);
+      font-size: 12.5px; color: var(--text); font-family: inherit; outline: none;
+    }
+    .item-card-col {
+      background: var(--input-bg); border: 1px solid var(--glass-border-soft);
+      border-radius: 14px; padding: 11px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .item-info { flex: 1; min-width: 0; }
+    .item-name { font-size: 12.5px; font-weight: 800; color: var(--text); }
+    .item-meta { font-size: 11px; color: var(--muted); line-height: 1.4; }
+    .addr-row { display: flex; gap: 5px; align-items: center; }
+    .coord-ready { font-size: 10.5px; font-weight: 700; color: var(--neon-mint); margin-top: 2px; }
+    .route-summary {
+      background: var(--input-bg); border: 1px solid var(--glass-border);
+      border-radius: 13px; padding: 11px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 11.5px;
+    }
+    .summary-row { display: flex; justify-content: space-between; gap: 10px; }
+    .summary-row .lbl { color: var(--muted); }
+    .summary-row .val { color: var(--text); font-weight: 700; text-align: right; }
+    .summary-total { border-top: 1px solid var(--glass-border-soft); padding-top: 7px; margin-top: 2px; font-size: 14px; font-weight: 800; color: var(--neon-cyan); }
+
+    .tab-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .tab-btn {
+      padding: 8px; border-radius: 11px; border: 1px solid var(--glass-border-soft);
+      background: var(--input-bg); color: var(--muted); font-size: 11.5px; font-weight: 800; cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--tosca), var(--neon-mint));
+      color: var(--accent-ink); border-color: var(--tosca-dark);
+    }
+
+    .menu-card {
+      display: flex; align-items: center; gap: 10px; padding: 9px;
+      border: 1px solid var(--glass-border-soft); border-radius: 13px; background: var(--input-bg);
+    }
+    .menu-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: rgba(0, 192, 183, 0.16); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+    }
+    .qty-ctrl { display: flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--tosca);
+      background: rgba(0, 192, 183, 0.16); color: var(--neon-cyan);
+      font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+    .qty-val { min-width: 18px; text-align: center; font-size: 12px; font-weight: 800; color: var(--text); }
+
+    /* Map Picker */
+    #leaflet-map { width: 100%; height: 270px; border-radius: 14px; border: 1px solid var(--glass-border); z-index: 1; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 430px; background: var(--glass-strong);
+      backdrop-filter: blur(20px); border-top: 1px solid var(--glass-border);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 8px 4px 12px; z-index: 400;
+    }
+    .bnav-btn {
+      background: transparent; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 10px; font-weight: 700; color: var(--muted); cursor: pointer;
+    }
+    .bnav-btn .ico { font-size: 18px; }
+    .bnav-btn.active { color: var(--neon-cyan); }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(1, 12, 14, 0.72);
+      backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; padding: 12px; z-index: 900;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 406px; max-height: 92vh;
+      background: var(--glass-strong); border: 1px solid var(--glass-border);
+      border-radius: 22px; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 15px; border-bottom: 1px solid var(--glass-border-soft);
+    }
+    .modal-title { font-size: 14px; font-weight: 800; color: var(--neon-cyan); }
+    .modal-close {
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 1px solid var(--glass-border-soft); background: rgba(0, 192, 183, 0.12);
+      color: var(--text); font-size: 18px; font-weight: 700; cursor: pointer;
+    }
+    .modal-body { padding: 13px 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%) translateY(20px);
+      background: var(--glass-strong); color: var(--neon-cyan);
+      border: 1px solid var(--tosca); padding: 10px 16px; border-radius: 13px;
+      font-size: 12px; font-weight: 700; max-width: 390px; width: calc(100% - 28px);
+      text-align: center; z-index: 1200; opacity: 0; pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand-group">
+          <div class="brand-logo">🛵</div>
+          <div>
+            <div class="brand-title">SambongGo Tuban</div>
+            <div class="cloud-badge">
+              <span class="cloud-dot"></span>
+              <span id="cloud-status-text">Menghubungkan...</span>
+            </div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="icon-btn" id="theme-toggle-btn" onclick="toggleThemeMode()" title="Mode Terang / Gelap">☀️</button>
+          <button type="button" class="icon-btn" onclick="openNotifications()" title="Notifikasi">🔔</button>
+          <button type="button" class="btn-header-auth" id="header-auth-btn" onclick="openAuthModal('Customer','login')">Masuk</button>
+        </div>
+      </div>
+      <div class="promo-banner" id="header-promo-text"></div>
+      <div class="location-line">📍 Dusun Sambong, Jl. Basuki Rahmad Gg. Kalibogo, Ronggomulyo, Tuban</div>
+    </header>
+
+    <main class="main-content">
+      <section class="card saldo-card" id="saldo-card">
+        <div class="saldo-top">
+          <div>
+            <div class="saldo-label">Saldo SambongGo</div>
+            <div class="saldo-val" id="saldo-display">Rp 0</div>
+          </div>
+          <div>
+            <div class="saldo-label" style="text-align:right;">Poin Warga</div>
+            <div class="poin-val" id="poin-display">0 Poin</div>
+          </div>
+        </div>
+        <div class="quick-actions">
+          <button type="button" class="qa-btn" onclick="openTopupModal()"><span class="qa-icon">➕</span>Top Up</button>
+          <button type="button" class="qa-btn" onclick="openWithdrawModal()"><span class="qa-icon">💸</span>Tarik</button>
+          <button type="button" class="qa-btn" onclick="switchBottomTab('aktivitas')"><span class="qa-icon">📜</span>Riwayat</button>
+          <button type="button" class="qa-btn" onclick="toggleThemeMode()"><span class="qa-icon" id="qa-theme-icon">☀️</span><span id="qa-theme-label">Terang</span></button>
+        </div>
+      </section>
+
+      <section class="role-strip" id="role-strip">
+        <button type="button" class="role-pill active" data-portal="customer" onclick="switchPortal('customer')">👤 Warga</button>
+        <button type="button" class="role-pill" data-portal="driver" onclick="switchPortal('driver')">🛵 Driver</button>
+        <button type="button" class="role-pill" data-portal="merchant" onclick="switchPortal('merchant')">🏪 Merchant</button>
+        <button type="button" class="role-pill" data-portal="admin" onclick="switchPortal('admin')">⚙️ Admin</button>
+      </section>
+
+      <section id="portal-container"></section>
+
+      <section class="card" id="services-section">
+        <div class="section-head">
+          <div class="section-title">Layanan SambongGo</div>
+          <div class="section-badge">8 Layanan Aktif</div>
+        </div>
+        <div class="services-grid" id="services-grid"></div>
+      </section>
+
+      <section class="card" id="promo-section">
+        <div class="section-head">
+          <div class="section-title">Promo Ronggomulyo</div>
+          <div class="section-badge" id="promo-badge-pct">Hemat 20%</div>
+        </div>
+        <div class="promo-carousel" id="promo-carousel"></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button type="button" class="bnav-btn active" data-tab="beranda" onclick="switchBottomTab('beranda')"><span class="ico">🏠</span>Beranda</button>
+      <button type="button" class="bnav-btn" data-tab="aktivitas" onclick="switchBottomTab('aktivitas')"><span class="ico">🧾</span>Aktivitas</button>
+      <button type="button" class="bnav-btn" data-tab="chat" onclick="switchBottomTab('chat')"><span class="ico">💬</span>CS</button>
+      <button type="button" class="bnav-btn" data-tab="keuangan" onclick="switchBottomTab('keuangan')"><span class="ico">💰</span>Rekening</button>
+      <button type="button" class="bnav-btn" data-tab="akun" onclick="switchBottomTab('akun')"><span class="ico">👤</span>Akun</button>
+    </nav>
+  </div>
+
+  <!-- Modal Utama -->
+  <div id="modal-overlay" class="modal-overlay" onclick="if(event.target.id==='modal-overlay')closeModal()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title" class="modal-title">Judul</h3>
+        <button type="button" class="modal-close" onclick="closeModal()">×</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal Peta GPS (Leaflet) -->
+  <div id="map-overlay" class="modal-overlay" style="z-index:1000;" onclick="if(event.target.id==='map-overlay')closeMapPicker()">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="map-modal-title" class="modal-title">🗺️ Pilih Titik di Peta</h3>
+        <button type="button" class="modal-close" onclick="closeMapPicker()">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="leaflet-map"></div>
+        <div class="item-card-col">
+          <div class="item-meta" id="map-picked-addr">Ketuk peta untuk memilih titik lokasi...</div>
+          <div class="coord-ready" id="map-picked-coord"></div>
+        </div>
+        <div class="form-row-2">
+          <button type="button" class="btn-outline" onclick="centerMapToGps()">📡 Lokasi Saya</button>
+          <button type="button" class="btn-primary" onclick="confirmMapPick()">✓ Gunakan Titik Ini</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "sambonggo_tuban_state_v3";
+      var THEME_KEY = "sambonggo_theme_v1";
+      var CLOUD_COLLECTION = "sambonggo_tuban";
+
+      var FIREBASE_CONFIG = {
+        apiKey: "AIzaSyDNvaIvbhtr4lhs2hK7TtFDrqhrDQZNDBA",
+        authDomain: "ngojek-ca510.firebaseapp.com",
+        projectId: "ngojek-ca510",
+        storageBucket: "ngojek-ca510.firebasestorage.app",
+        messagingSenderId: "651646095552",
+        appId: "1:651646095552:web:aea961b1c6bee5f4ef1d25",
+        measurementId: "G-QLSK04GX9N"
+      };
+
+      var SERVICES = [
+        { id: "motor", name: "Ojek Motor", icon: "🛵", type: "route" },
+        { id: "mobil", name: "Ojek Mobil", icon: "🚗", type: "route" },
+        { id: "kurir", name: "Kurir Barang", icon: "📦", type: "route" },
+        { id: "kuliner", name: "Kuliner Tuban", icon: "🍜", type: "catalog" },
+        { id: "toko", name: "Toko & Pasar", icon: "🛒", type: "catalog" },
+        { id: "belanja", name: "Belanja Harian", icon: "🛍️", type: "catalog" },
+        { id: "jasa", name: "Jasa Warga", icon: "🛠️", type: "route" },
+        { id: "laundry", name: "Laundry", icon: "🧺", type: "route" }
+      ];
+
+      var db = null;
+      var permissionDeniedShown = false;
+      var orderDraft = null;
+      var routeCalcTimer = null;
+      var routeRequestSeq = 0;
+
+      // State Leaflet Map Picker
+      var mapInstance = null;
+      var mapMarker = null;
+      var mapTarget = "pickup";
+      var mapPicked = { lat: -6.8976, lng: 112.0468, address: "" };
+
+      function getDefaultState() {
+        return {
+          activePortal: "customer",
+          activeTab: "beranda",
+          currentUserId: "",
+          currentDriverId: "",
+          currentMerchantId: "",
+          currentAdminId: "",
+          settings: {
+            tarifDasar: 3000,
+            tarifPerKm: 2000,
+            tarifMinimum: 8000,
+            jarakMin: 1,
+            diskonPct: 20,
+            gratisOngkirMin: 25000,
+            gratisOngkirMax: 12000,
+            promoBanner: "Layanan ojek, kurir, kuliner, toko, jasa & laundry warga Sambong – Ronggomulyo, Tuban.",
+            callCenters: [
+              { id: "CC-1", label: "CS Utama SambongGo", phone: "081311314203" },
+              { id: "CC-2", label: "Darurat & Driver Tuban", phone: "081288990011" }
+            ],
+            bankAccounts: [
+              { id: "BNK-1", provider: "GoPay", number: "081311314203", owner: "Admin SambongGo Tuban" },
+              { id: "BNK-2", provider: "BRI", number: "1234567890", owner: "SambongGo Tuban" }
+            ],
+            promos: [
+              { title: "Diskon SambongGo 20%", desc: "Potongan hemat untuk perjalanan warga Sambong – Ronggomulyo." },
+              { title: "Gratis Ongkir Kuliner", desc: "Minimal belanja Rp 25.000 di Warung Bu Siti Tuban." }
+            ]
+          },
+          users: [
+            { id: "ADM-001", name: "Admin SambongGo", phone: "081311314203", role: "Admin", pin: "123456", saldo: 0, poin: 0 },
+            { id: "USR-001", name: "Budi Santoso", phone: "081234567890", role: "Customer", pin: "112233", saldo: 110000, poin: 120 },
+            { id: "DRV-001", name: "Agus Pratama", phone: "081298765432", role: "Driver", pin: "445566", saldo: 45000, isOnline: true, plateNumber: "S 4620 EV" },
+            { id: "MRC-001", name: "Warung Bu Siti", phone: "081355556666", role: "Merchant", pin: "556677", saldo: 185000, isOpen: true, storeAddress: "Dusun Sambong RT 03/02, Ronggomulyo, Tuban" },
+            { id: "MRC-002", name: "Toko Berkah Sambong", phone: "081377778888", role: "Merchant", pin: "667788", saldo: 90000, isOpen: true, storeAddress: "Jl. Basuki Rahmad, Ronggomulyo, Tuban" }
+          ],
+          menus: [
+            { id: "MN-1", merchantId: "MRC-001", name: "Nasi Uduk Komplit", price: 15000, icon: "🍜" },
+            { id: "MN-2", merchantId: "MRC-001", name: "Es Teh Manis", price: 5000, icon: "🥤" },
+            { id: "MN-3", merchantId: "MRC-001", name: "Ayam Goreng Kremes", price: 22000, icon: "🍗" },
+            { id: "MN-4", merchantId: "MRC-002", name: "Beras Premium 5kg", price: 72000, icon: "🛒" },
+            { id: "MN-5", merchantId: "MRC-002", name: "Minyak Goreng 1L", price: 17000, icon: "🛍️" },
+            { id: "MN-6", merchantId: "MRC-002", name: "Telur Ayam 1kg", price: 29000, icon: "🥚" }
+          ],
+          orders: [
+            { id: "ORD-1001", serviceName: "Ojek Motor", route: "Gg. Kalibogo → Alun-Alun Tuban", customer: "Budi Santoso", customerId: "USR-001", driver: "Agus Pratama", driverId: "DRV-001", price: 12000, payMethod: "Tunai/COD", status: "Diproses", time: "08:15" }
+          ],
+          logs: [{ text: "Aplikasi SambongGo Tuban siap digunakan.", time: "08:00" }]
+        };
+      }
+
+      var state = (function () {
+        var def = getDefaultState();
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return def;
+          var parsed = JSON.parse(raw);
+          var merged = Object.assign({}, def, parsed || {});
+          merged.settings = Object.assign({}, def.settings, (parsed && parsed.settings) || {});
+          merged.users = (parsed && Array.isArray(parsed.users) && parsed.users.length) ? parsed.users : def.users;
+          if (!merged.users.some(function (u) { return u.role === "Admin"; })) {
+            merged.users.unshift(def.users[0]);
+          }
+          merged.menus = (parsed && Array.isArray(parsed.menus) && parsed.menus.length) ? parsed.menus : def.menus;
+          merged.orders = (parsed && Array.isArray(parsed.orders)) ? parsed.orders : def.orders;
+          merged.logs = (parsed && Array.isArray(parsed.logs)) ? parsed.logs : def.logs;
+          return merged;
+        } catch (e) { return def; }
+      })();
+
+      function saveLocal() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      /* ================= THEME ================= */
+      function applyTheme(mode) {
+        var theme = mode === "light" ? "light" : "dark";
+        document.body.setAttribute("data-theme", theme);
+        try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+        var metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute("content", theme === "light" ? "#0097A7" : "#041f22");
+        document.getElementById("theme-toggle-btn").textContent = theme === "light" ? "🌙" : "☀️";
+        document.getElementById("qa-theme-icon").textContent = theme === "light" ? "🌙" : "☀️";
+        document.getElementById("qa-theme-label").textContent = theme === "light" ? "Gelap" : "Terang";
+      }
+      function toggleThemeMode() {
+        applyTheme(document.body.getAttribute("data-theme") === "light" ? "dark" : "light");
+      }
+
+      /* ================= HELPERS ================= */
+      function escapeHtml(str) {
+        return String(str === undefined || str === null ? "" : str)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      function formatRp(n) {
+        return "Rp " + Math.round(Number(n || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      }
+      function getTimeNow() {
+        var d = new Date();
+        return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+      function addLog(text) {
+        state.logs.unshift({ text: text, time: getTimeNow() });
+        if (state.logs.length > 40) state.logs = state.logs.slice(0, 40);
+        saveLocal();
+      }
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(function () { el.classList.remove("show"); }, 2800);
+      }
+      function findUserById(id) {
+        return state.users.find(function (u) { return u.id === id; }) || null;
+      }
+      function findOrderById(id) {
+        return state.orders.find(function (o) { return o.id === id; }) || null;
+      }
+
+      /* ================= FIREBASE ================= */
+      function setCloudStatus(txt) {
+        document.getElementById("cloud-status-text").textContent = txt;
+      }
+      function flushShard(name) {
+        saveLocal();
+        if (!db) return Promise.resolve(false);
+        var payload = null;
+        if (name === "users_registry") payload = { users: state.users, updatedAt: Date.now() };
+        if (name === "orders_live") payload = { orders: state.orders, menus: state.menus, updatedAt: Date.now() };
+        if (name === "settings_live") payload = { settings: state.settings, updatedAt: Date.now() };
+        if (!payload) return Promise.resolve(false);
+        return db.collection(CLOUD_COLLECTION).doc(name).set(payload, { merge: true })
+          .then(function () { setCloudStatus("Aktif • Cloud"); return true; })
+          .catch(function (err) {
+            if (err && err.code === "permission-denied" && !permissionDeniedShown) {
+              permissionDeniedShown = true;
+              setCloudStatus("Rules Terbatas");
+            }
+            return false;
+          });
+      }
+      function attachListeners() {
+        if (!db) return;
+        ["users_registry", "orders_live", "settings_live"].forEach(function (docName) {
+          db.collection(CLOUD_COLLECTION).doc(docName).onSnapshot(function (snap) {
+            if (!snap || !snap.exists) return;
+            var d = snap.data() || {};
+            if (docName === "users_registry" && Array.isArray(d.users) && d.users.length) {
+              state.users = d.users; saveLocal(); renderBalance(); renderPortal();
+            }
+            if (docName === "orders_live" && Array.isArray(d.orders)) {
+              state.orders = d.orders;
+              if (Array.isArray(d.menus) && d.menus.length) state.menus = d.menus;
+              saveLocal();
+              if (state.activeTab === "aktivitas") switchBottomTab("aktivitas"); else renderPortal();
+            }
+            if (docName === "settings_live" && d.settings) {
+              state.settings = Object.assign({}, state.settings, d.settings);
+              saveLocal(); renderPromoBannerAndBadge(); renderPromoCarousel();
+            }
+            setCloudStatus("Aktif • Cloud");
+          });
+        });
+      }
+      function initFirebase() {
+        try {
+          if (typeof firebase === "undefined" || !firebase.initializeApp) { setCloudStatus("Lokal"); return; }
+          if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+          db = firebase.firestore();
+          var start = function () { permissionDeniedShown = false; attachListeners(); };
+          if (firebase.auth && firebase.auth().signInAnonymously) {
+            firebase.auth().signInAnonymously().then(start).catch(start);
+          } else start();
+        } catch (e) { setCloudStatus("Lokal"); }
+      }
+
+      /* ================= PRICING & GEO ================= */
+      function haversineKm(c1, c2) {
+        var R = 6371;
+        var dLat = (c2.lat - c1.lat) * Math.PI / 180;
+        var dLng = (c2.lng - c1.lng) * Math.PI / 180;
+        var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(c1.lat * Math.PI / 180) * Math.cos(c2.lat * Math.PI / 180) *
+          Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+      function calcOrderPricing(draft) {
+        var s = state.settings;
+        var distKm = Math.max(Number(s.jarakMin || 1), Number(draft.distanceKm || 0));
+        var ongkirRaw = Math.max(Number(s.tarifMinimum || 8000), Number(s.tarifDasar || 3000) + distKm * Number(s.tarifPerKm || 2000));
+        var itemSubtotal = 0;
+        if (draft.type === "catalog" && draft.cart) {
+          state.menus.forEach(function (m) {
+            if (draft.cart[m.id]) itemSubtotal += Number(m.price || 0) * Number(draft.cart[m.id]);
+          });
+        }
+        var diskon = Math.round(ongkirRaw * Number(s.diskonPct || 0) / 100);
+        var gratisOngkir = 0;
+        if (draft.type === "catalog" && itemSubtotal >= Number(s.gratisOngkirMin || 25000)) {
+          gratisOngkir = Math.min(Math.max(0, ongkirRaw - diskon), Number(s.gratisOngkirMax || 12000));
+        }
+        return {
+          distKm: Math.round(distKm * 10) / 10,
+          itemSubtotal: Math.round(itemSubtotal),
+          ongkirRaw: Math.round(ongkirRaw),
+          diskon: Math.round(diskon),
+          gratisOngkir: Math.round(gratisOngkir),
+          total: Math.max(0, Math.round(itemSubtotal + ongkirRaw - diskon - gratisOngkir))
+        };
+      }
+      function geocodeTuban(query, cb) {
+        var q = String(query || "").trim();
+        if (!q) return cb(null);
+        var fullQ = /tuban/i.test(q) ? q : (q + ", Tuban, Jawa Timur, Indonesia");
+        fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&q=" + encodeURIComponent(fullQ))
+          .then(function (r) { return r.json(); })
+          .then(function (rows) { cb(rows && rows[0] ? { lat: parseFloat(rows[0].lat), lng: parseFloat(rows[0].lon) } : null); })
+          .catch(function () { cb(null); });
+      }
+      function reverseGeocode(lat, lng, cb) {
+        fetch("https://nominatim.openstreetmap.org/reverse?format=json&lat=" + lat + "&lon=" + lng)
+          .then(function (r) { return r.json(); })
+          .then(function (d) { cb(d && d.display_name ? d.display_name : ("Titik GPS " + lat.toFixed(5) + ", " + lng.toFixed(5))); })
+          .catch(function () { cb("Titik GPS " + lat.toFixed(5) + ", " + lng.toFixed(5)); });
+      }
+      function calcRoadDistanceKm(p, d, cb) {
+        var url = "https://router.project-osrm.org/route/v1/driving/" + p.lng + "," + p.lat + ";" + d.lng + "," + d.lat + "?overview=false";
+        fetch(url)
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data && data.routes && data.routes[0] && typeof data.routes[0].distance === "number") {
+              cb(Math.max(0.5, Math.round((data.routes[0].distance / 1000) * 10) / 10));
+            } else cb(Math.max(0.5, Math.round(haversineKm(p, d) * 1.25 * 10) / 10));
+          })
+          .catch(function () { cb(Math.max(0.5, Math.round(haversineKm(p, d) * 1.25 * 10) / 10)); });
+      }
+      function autoCalcOrderDistance(showMsg) {
+        if (!orderDraft) return;
+        var dropInp = document.getElementById("ord-dropoff");
+        var pickInp = document.getElementById("ord-pickup");
+        if (dropInp) orderDraft.dropoffAddress = dropInp.value.trim();
+        if (pickInp) orderDraft.pickupAddress = pickInp.value.trim();
+
+        var statusEl = document.getElementById("ord-route-status");
+        var reqId = ++routeRequestSeq;
+
+        var finishWithCoords = function (pCoord, dCoord) {
+          if (reqId !== routeRequestSeq || !orderDraft) return;
+          if (!dCoord) {
+            if (statusEl) statusEl.textContent = "Titik tujuan belum ketemu, pakai tombol 🗺️ Peta.";
+            return;
+          }
+          orderDraft.pickupCoord = pCoord;
+          orderDraft.dropoffCoord = dCoord;
+          calcRoadDistanceKm(pCoord, dCoord, function (km) {
+            if (reqId !== routeRequestSeq || !orderDraft) return;
+            orderDraft.distanceKm = km;
+            var distInp = document.getElementById("ord-dist");
+            if (distInp) distInp.value = String(km);
+            if (statusEl) statusEl.textContent = "✓ Jarak otomatis: " + km + " km";
+            syncOrderTotalsDOM();
+            if (showMsg) showToast("Jarak otomatis: " + km + " km");
+          });
+        };
+
+        if (orderDraft.pickupCoord && orderDraft.dropoffCoord) {
+          finishWithCoords(orderDraft.pickupCoord, orderDraft.dropoffCoord);
+          return;
+        }
+        if (!orderDraft.dropoffAddress || orderDraft.dropoffAddress.length < 4) return;
+        if (statusEl) statusEl.textContent = "⏳ Menghitung jarak otomatis...";
+        geocodeTuban(orderDraft.dropoffAddress, function (dCoord) {
+          finishWithCoords(orderDraft.pickupCoord || { lat: -6.8976, lng: 112.0468 }, dCoord);
+        });
+      }
+      function scheduleAutoDistance() {
+        clearTimeout(routeCalcTimer);
+        routeCalcTimer = setTimeout(function () { autoCalcOrderDistance(false); }, 650);
+      }
+
+      /* ================= LEAFLET MAP PICKER ================= */
+      function openMapPicker(target) {
+        mapTarget = target;
+        var baseCoord = (orderDraft && target === "dropoff" && orderDraft.dropoffCoord)
+          ? orderDraft.dropoffCoord
+          : (orderDraft && orderDraft.pickupCoord ? orderDraft.pickupCoord : { lat: -6.8976, lng: 112.0468 });
+        mapPicked = { lat: baseCoord.lat, lng: baseCoord.lng, address: "" };
+        document.getElementById("map-modal-title").textContent = target === "dropoff" ? "🗺️ Pilih Alamat Tujuan" : "🗺️ Pilih Lokasi Jemput";
+        document.getElementById("map-overlay").classList.add("active");
+
+        setTimeout(function () {
+          if (!mapInstance) {
+            mapInstance = L.map("leaflet-map").setView([mapPicked.lat, mapPicked.lng], 15);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(mapInstance);
+            mapMarker = L.marker([mapPicked.lat, mapPicked.lng]).addTo(mapInstance);
+            mapInstance.on("click", function (e) { updateMapPoint(e.latlng.lat, e.latlng.lng); });
+          } else {
+            mapInstance.invalidateSize();
+            mapInstance.setView([mapPicked.lat, mapPicked.lng], 15);
+            mapMarker.setLatLng([mapPicked.lat, mapPicked.lng]);
+          }
+          updateMapPoint(mapPicked.lat, mapPicked.lng);
+        }, 120);
+      }
+      function updateMapPoint(lat, lng) {
+        mapPicked.lat = lat; mapPicked.lng = lng;
+        if (mapMarker) mapMarker.setLatLng([lat, lng]);
+        document.getElementById("map-picked-coord").textContent = "Koordinat: " + lat.toFixed(5) + ", " + lng.toFixed(5);
+        document.getElementById("map-picked-addr").textContent = "⏳ Mencari nama alamat...";
+        reverseGeocode(lat, lng, function (addr) {
+          mapPicked.address = addr;
+          document.getElementById("map-picked-addr").textContent = addr;
+        });
+      }
+      function centerMapToGps() {
+        if (!navigator.geolocation) { showToast("GPS tidak didukung."); return; }
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          var lat = pos.coords.latitude, lng = pos.coords.longitude;
+          if (mapInstance) mapInstance.setView([lat, lng], 16);
+          updateMapPoint(lat, lng);
+        }, function () { showToast("Gagal mengambil GPS."); });
+      }
+      function confirmMapPick() {
+        if (!orderDraft) { closeMapPicker(); return; }
+        var addr = mapPicked.address || ("Titik GPS " + mapPicked.lat.toFixed(5) + ", " + mapPicked.lng.toFixed(5));
+        if (mapTarget === "dropoff") {
+          orderDraft.dropoffCoord = { lat: mapPicked.lat, lng: mapPicked.lng };
+          orderDraft.dropoffAddress = addr;
+          var dropEl = document.getElementById("ord-dropoff");
+          if (dropEl) dropEl.value = addr;
+        } else {
+          orderDraft.pickupCoord = { lat: mapPicked.lat, lng: mapPicked.lng };
+          orderDraft.pickupAddress = addr;
+          var pickEl = document.getElementById("ord-pickup");
+          if (pickEl) pickEl.value = addr;
+        }
+        closeMapPicker();
+        autoCalcOrderDistance(true);
+      }
+      function closeMapPicker() {
+        document.getElementById("map-overlay").classList.remove("active");
+      }
+
+      /* ================= UI RENDER ================= */
+      function renderPromoBannerAndBadge() {
+        document.getElementById("header-promo-text").innerHTML = "📣 <strong>Info SambongGo:</strong> " + escapeHtml(state.settings.promoBanner);
+        document.getElementById("promo-badge-pct").textContent = "Hemat " + Number(state.settings.diskonPct || 0) + "%";
+      }
+      function renderBalance() {
+        var cu = findUserById(state.currentUserId);
+        document.getElementById("saldo-display").textContent = formatRp(cu ? cu.saldo : 0);
+        document.getElementById("poin-display").textContent = (cu ? cu.poin : 0) + " Poin";
+        var authBtn = document.getElementById("header-auth-btn");
+        if (cu) {
+          authBtn.textContent = cu.name.split(" ")[0];
+          authBtn.onclick = function () { switchBottomTab("akun"); };
+        } else {
+          authBtn.textContent = "Masuk";
+          authBtn.onclick = function () { openAuthModal("Customer", "login"); };
+        }
+      }
+      function renderServicesGrid() {
+        document.getElementById("services-grid").innerHTML = SERVICES.map(function (s) {
+          return '<button type="button" class="svc-item" onclick="openServiceOrderModal(\'' + s.id + '\')"><span class="svc-icon">' + s.icon + '</span><span class="svc-name">' + escapeHtml(s.name) + '</span></button>';
+        }).join("");
+      }
+      function renderPromoCarousel() {
+        document.getElementById("promo-carousel").innerHTML = (state.settings.promos || []).map(function (p) {
+          return '<div class="promo-card-item"><div class="promo-card-img">🎁</div><div class="promo-card-body"><div class="promo-card-title">' + escapeHtml(p.title) + '</div><div class="promo-card-desc">' + escapeHtml(p.desc) + '</div></div></div>';
+        }).join("");
+      }
+      function switchPortal(portal) {
+        state.activePortal = portal;
+        state.activeTab = "beranda";
+        saveLocal();
+        document.querySelectorAll(".role-pill").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-portal") === portal);
+        });
+        renderPortal();
+      }
+      function switchBottomTab(tab) {
+        state.activeTab = tab;
+        saveLocal();
+        document.querySelectorAll(".bnav-btn").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-tab") === tab);
+        });
+        var showHome = tab === "beranda";
+        ["saldo-card", "role-strip", "services-section", "promo-section"].forEach(function (id) {
+          document.getElementById(id).classList.toggle("hidden", !showHome);
+        });
+        var container = document.getElementById("portal-container");
+        if (showHome) { renderPortal(); return; }
+        if (tab === "aktivitas") {
+          container.innerHTML = '<div class="card"><div class="section-head"><div class="section-title">🧾 Riwayat Pesanan</div><span class="badge-green">' + state.orders.length + ' Order</span></div><div style="display:flex;flex-direction:column;gap:8px;">' +
+            state.orders.map(function (o) {
+              var badge = o.status === "Selesai" ? "badge-green" : (o.status === "Diproses" ? "badge-blue" : "badge-amber");
+              return '<div class="item-card-col"><div class="portal-row"><div class="item-name">#' + escapeHtml(o.id) + ' • ' + escapeHtml(o.serviceName) + '</div><span class="' + badge + '">' + escapeHtml(o.status) + '</span></div><div class="item-meta">' + escapeHtml(o.route) + '</div><div class="portal-row"><span class="item-meta">' + escapeHtml(o.payMethod) + ' • ' + escapeHtml(o.time) + '</span><strong style="color:var(--neon-cyan);">' + formatRp(o.price) + '</strong></div></div>';
+            }).join("") + '</div></div>';
+        } else if (tab === "chat") {
+          container.innerHTML = '<div class="card"><div class="section-title" style="margin-bottom:8px;">💬 Call Center Tuban</div><div style="display:flex;flex-direction:column;gap:8px;">' +
+            state.settings.callCenters.map(function (c) {
+              return '<div class="item-card-col"><div class="portal-row"><div><div class="item-name">' + escapeHtml(c.label) + '</div><div class="item-meta">📞 ' + escapeHtml(c.phone) + '</div></div><a class="btn-primary" style="text-decoration:none;padding:7px 12px;" href="tel:' + escapeHtml(c.phone.replace(/\D/g, "")) + '">Hubungi</a></div></div>';
+            }).join("") + '</div></div>';
+        } else if (tab === "keuangan") {
+          container.innerHTML = '<div class="card"><div class="section-title" style="margin-bottom:8px;">💰 Rekening Resmi</div><div style="display:flex;flex-direction:column;gap:8px;">' +
+            state.settings.bankAccounts.map(function (b) {
+              return '<div class="item-card-col"><div class="item-name">' + escapeHtml(b.provider) + ' • ' + escapeHtml(b.number) + '</div><div class="item-meta">a/n ' + escapeHtml(b.owner) + '</div></div>';
+            }).join("") + '</div></div>';
+        } else if (tab === "akun") {
+          var cu = findUserById(state.currentUserId);
+          container.innerHTML = '<div class="card"><div class="section-title" style="margin-bottom:8px;">👤 Akun Warga</div>' +
+            (cu ? '<div class="item-card-col"><div class="item-name">' + escapeHtml(cu.name) + '</div><div class="item-meta">' + escapeHtml(cu.phone) + ' • Saldo: ' + formatRp(cu.saldo) + '</div></div><button type="button" class="btn-danger btn-full" style="margin-top:8px;" onclick="logoutRole(\'Customer\')">Keluar</button>'
+              : '<div class="form-row-2"><button type="button" class="btn-primary" onclick="openAuthModal(\'Customer\',\'login\')">Masuk</button><button type="button" class="btn-outline" onclick="openAuthModal(\'Customer\',\'register\')">Daftar Baru</button></div>') + '</div>';
+        }
+      }
+
+      function renderPortal() {
+        var container = document.getElementById("portal-container");
+        if (!container || state.activeTab !== "beranda") return;
+        var p = state.activePortal;
+
+        if (p === "customer") {
+          var cu = findUserById(state.currentUserId);
+          container.innerHTML = cu
+            ? '<div class="card"><div class="portal-row"><div><span class="badge-green">WARGA AKTIF</span><div class="portal-title" style="margin-top:4px;">Halo, ' + escapeHtml(cu.name) + '</div><div class="portal-desc">Saldo: ' + formatRp(cu.saldo) + '</div></div><button type="button" class="btn-danger" onclick="logoutRole(\'Customer\')">Keluar</button></div></div>'
+            : '<div class="card"><div class="portal-row"><div><div class="portal-title">Portal Warga SambongGo</div><div class="portal-desc">Masuk atau daftar akun warga baru.</div></div><div style="display:flex;gap:6px;"><button type="button" class="btn-outline" onclick="openAuthModal(\'Customer\',\'register\')">Daftar</button><button type="button" class="btn-primary" onclick="openAuthModal(\'Customer\',\'login\')">Masuk</button></div></div></div>';
+          return;
+        }
+        if (p === "driver") {
+          var cd = findUserById(state.currentDriverId);
+          if (!cd) {
+            container.innerHTML = '<div class="card"><div class="portal-row"><div><div class="portal-title">Portal Driver</div><div class="portal-desc">Masuk atau daftar menjadi Driver SambongGo.</div></div><div style="display:flex;gap:6px;"><button type="button" class="btn-outline" onclick="openAuthModal(\'Driver\',\'register\')">Daftar</button><button type="button" class="btn-primary" onclick="openAuthModal(\'Driver\',\'login\')">Masuk</button></div></div></div>';
+            return;
+          }
+          var waiting = state.orders.filter(function (o) { return o.status === "Menunggu Driver"; });
+          var active = state.orders.filter(function (o) { return o.driverId === cd.id && o.status === "Diproses"; });
+          container.innerHTML = '<div class="card"><div class="portal-row"><div><span class="badge-green">DRIVER AKTIF</span><div class="portal-title" style="margin-top:4px;">' + escapeHtml(cd.name) + '</div><div class="portal-desc">Saldo: ' + formatRp(cd.saldo) + ' • Plat: ' + escapeHtml(cd.plateNumber || "-") + '</div></div><button type="button" class="btn-danger" onclick="logoutRole(\'Driver\')">Keluar</button></div>' +
+            waiting.map(function (o) {
+              return '<div class="item-card-col" style="margin-top:8px;"><div class="portal-row"><div class="item-name">#' + escapeHtml(o.id) + ' • ' + escapeHtml(o.serviceName) + '</div><span class="badge-amber">Menunggu</span></div><div class="item-meta">' + escapeHtml(o.route) + ' • ' + formatRp(o.price) + '</div><button type="button" class="btn-primary" onclick="acceptOrder(\'' + escapeHtml(o.id) + '\')">Terima Order</button></div>';
+            }).join("") +
+            active.map(function (o) {
+              return '<div class="item-card-col" style="margin-top:8px;"><div class="portal-row"><div class="item-name">#' + escapeHtml(o.id) + ' • ' + escapeHtml(o.serviceName) + '</div><span class="badge-blue">Diproses</span></div><div class="item-meta">' + escapeHtml(o.route) + ' • ' + formatRp(o.price) + '</div><button type="button" class="btn-primary" onclick="completeOrder(\'' + escapeHtml(o.id) + '\')">Selesaikan Order</button></div>';
+            }).join("") + '</div>';
+          return;
+        }
+        if (p === "merchant") {
+          var cm = findUserById(state.currentMerchantId);
+          if (!cm) {
+            container.innerHTML = '<div class="card"><div class="portal-row"><div><div class="portal-title">Portal Merchant</div><div class="portal-desc">Masuk atau daftar toko/warung baru.</div></div><div style="display:flex;gap:6px;"><button type="button" class="btn-outline" onclick="openAuthModal(\'Merchant\',\'register\')">Daftar</button><button type="button" class="btn-primary" onclick="openAuthModal(\'Merchant\',\'login\')">Masuk</button></div></div></div>';
+            return;
+          }
+          container.innerHTML = '<div class="card"><div class="portal-row"><div><span class="badge-blue">MERCHANT AKTIF</span><div class="portal-title" style="margin-top:4px;">' + escapeHtml(cm.name) + '</div><div class="portal-desc">' + escapeHtml(cm.storeAddress || "Tuban") + ' • Saldo: ' + formatRp(cm.saldo) + '</div></div><button type="button" class="btn-danger" onclick="logoutRole(\'Merchant\')">Keluar</button></div></div>';
+          return;
+        }
+        if (p === "admin") {
+          var ca = findUserById(state.currentAdminId);
+          if (!ca) {
+            container.innerHTML = '<div class="card"><div class="portal-row"><div><div class="portal-title">⚙️ Portal Admin</div><div class="portal-desc">Login Admin untuk setting program diskon &amp; tarif.</div></div><button type="button" class="btn-primary" onclick="openAuthModal(\'Admin\',\'login\')">Masuk Admin</button></div></div>';
+            return;
+          }
+          var s = state.settings;
+          container.innerHTML = '<div class="card">' +
+            '<div class="portal-row" style="margin-bottom:10px;"><div><span class="badge-green">ADMIN AKTIF</span><div class="portal-title" style="margin-top:4px;">Setting Tarif &amp; Diskon</div></div><button type="button" class="btn-danger" onclick="logoutRole(\'Admin\')">Keluar</button></div>' +
+            '<div class="form-row-2"><div class="form-group"><label class="form-label">Tarif Dasar (Rp)</label><input id="adm-dasar" type="number" class="form-input" value="' + s.tarifDasar + '" /></div>' +
+            '<div class="form-group"><label class="form-label">Tarif / Km (Rp)</label><input id="adm-perkm" type="number" class="form-input" value="' + s.tarifPerKm + '" /></div></div>' +
+            '<div class="form-row-2"><div class="form-group"><label class="form-label">Tarif Minimum (Rp)</label><input id="adm-min" type="number" class="form-input" value="' + s.tarifMinimum + '" /></div>' +
+            '<div class="form-group"><label class="form-label">Program Diskon (%)</label><input id="adm-diskon" type="number" min="0" max="100" class="form-input" value="' + s.diskonPct + '" /></div></div>' +
+            '<div class="form-row-2"><div class="form-group"><label class="form-label">Gratis Ongkir Min (Rp)</label><input id="adm-go-min" type="number" class="form-input" value="' + s.gratisOngkirMin + '" /></div>' +
+            '<div class="form-group"><label class="form-label">Maks Gratis Ongkir (Rp)</label><input id="adm-go-max" type="number" class="form-input" value="' + s.gratisOngkirMax + '" /></div></div>' +
+            '<div class="form-group"><label class="form-label">Teks Banner Promo</label><textarea id="adm-banner" rows="2" class="form-textarea">' + escapeHtml(s.promoBanner) + '</textarea></div>' +
+            '<button type="button" class="btn-primary btn-full" onclick="saveAdminSettings()">💾 Simpan Pengaturan</button>' +
+            '</div>';
+        }
+      }
+
+      function saveAdminSettings() {
+        state.settings.tarifDasar = Math.max(0, Number(document.getElementById("adm-dasar").value) || 0);
+        state.settings.tarifPerKm = Math.max(0, Number(document.getElementById("adm-perkm").value) || 0);
+        state.settings.tarifMinimum = Math.max(0, Number(document.getElementById("adm-min").value) || 0);
+        state.settings.diskonPct = Math.min(100, Math.max(0, Number(document.getElementById("adm-diskon").value) || 0));
+        state.settings.gratisOngkirMin = Math.max(0, Number(document.getElementById("adm-go-min").value) || 0);
+        state.settings.gratisOngkirMax = Math.max(0, Number(document.getElementById("adm-go-max").value) || 0);
+        state.settings.promoBanner = document.getElementById("adm-banner").value.trim() || state.settings.promoBanner;
+        addLog("Admin memperbarui tarif & program diskon (" + state.settings.diskonPct + "%).");
+        flushShard("settings_live");
+        renderPromoBannerAndBadge();
+        showToast("Pengaturan diskon & tarif tersimpan!");
+      }
+
+      /* ================= ORDER MODAL ================= */
+      function buildOrderSummaryHtml(pr) {
+        return '<div class="summary-row"><span class="lbl">Jarak Tempuh</span><span class="val">' + pr.distKm + ' km</span></div>' +
+          (pr.itemSubtotal > 0 ? '<div class="summary-row"><span class="lbl">Subtotal Makanan/Produk</span><span class="val">' + formatRp(pr.itemSubtotal) + '</span></div>' : '') +
+          '<div class="summary-row"><span class="lbl">Ongkos Kirim / Tarif</span><span class="val">' + formatRp(pr.ongkirRaw) + '</span></div>' +
+          (pr.diskon > 0 ? '<div class="summary-row"><span class="lbl">Diskon (' + Number(state.settings.diskonPct || 0) + '%)</span><span class="val" style="color:var(--neon-mint);">−' + formatRp(pr.diskon) + '</span></div>' : '') +
+          (pr.gratisOngkir > 0 ? '<div class="summary-row"><span class="lbl">Gratis Ongkir</span><span class="val" style="color:var(--neon-mint);">−' + formatRp(pr.gratisOngkir) + '</span></div>' : '') +
+          '<div class="summary-row summary-total"><span>Total Bayar</span><span>' + formatRp(pr.total) + '</span></div>';
+      }
+      function syncOrderTotalsDOM() {
+        if (!orderDraft) return;
+        var pr = calcOrderPricing(orderDraft);
+        var box = document.getElementById("ord-summary-box");
+        if (box) box.innerHTML = buildOrderSummaryHtml(pr);
+        var btn = document.getElementById("ord-submit-btn");
+        if (btn) btn.textContent = "Pesan Sekarang • " + formatRp(pr.total);
+      }
+      function openServiceOrderModal(svcId) {
+        var svc = SERVICES.find(function (s) { return s.id === svcId; });
+        if (!svc) return;
+        var merchants = state.users.filter(function (u) { return u.role === "Merchant"; });
+        var firstMrc = merchants[0] || null;
+        orderDraft = {
+          serviceId: svc.id, serviceName: svc.name, icon: svc.icon, type: svc.type,
+          pickupAddress: svc.type === "catalog" && firstMrc ? (firstMrc.storeAddress || firstMrc.name) : "Gg. Kalibogo, Sambong, Ronggomulyo, Tuban",
+          dropoffAddress: "",
+          pickupCoord: { lat: -6.8976, lng: 112.0468 },
+          dropoffCoord: null,
+          distanceKm: 2.5, payMethod: "Tunai/COD",
+          merchantId: firstMrc ? firstMrc.id : "", cart: {}
+        };
+        renderOrderModal();
+      }
+      function renderOrderModal() {
+        var d = orderDraft;
+        if (!d) return;
+        var pr = calcOrderPricing(d);
+        var catalogHtml = "";
+        if (d.type === "catalog") {
+          var merchants = state.users.filter(function (u) { return u.role === "Merchant"; });
+          var menus = state.menus.filter(function (m) { return !d.merchantId || m.merchantId === d.merchantId; });
+          catalogHtml =
+            '<div class="form-group"><label class="form-label">Pilih Merchant / Toko</label><select class="form-select" onchange="changeOrderMerchant(this.value)">' +
+            merchants.map(function (m) { return '<option value="' + escapeHtml(m.id) + '"' + (d.merchantId === m.id ? " selected" : "") + '>' + escapeHtml(m.name) + '</option>'; }).join("") +
+            '</select></div>' +
+            '<div style="display:flex;flex-direction:column;gap:7px;margin-bottom:8px;">' +
+            menus.map(function (m) {
+              var qty = Number((d.cart && d.cart[m.id]) || 0);
+              return '<div class="menu-card"><div class="menu-icon">' + escapeHtml(m.icon || "🍜") + '</div><div class="item-info"><div class="item-name">' + escapeHtml(m.name) + '</div><div class="item-meta">' + formatRp(m.price) + '</div></div><div class="qty-ctrl"><button type="button" class="qty-btn" onclick="changeCartQty(\'' + escapeHtml(m.id) + '\',-1)">−</button><span class="qty-val">' + qty + '</span><button type="button" class="qty-btn" onclick="changeCartQty(\'' + escapeHtml(m.id) + '\',1)">+</button></div></div>';
+            }).join("") + '</div>';
+        }
+        openModal(d.icon + " " + d.serviceName,
+          catalogHtml +
+          '<div class="form-group"><label class="form-label">Lokasi Jemput / Toko</label><div class="addr-row"><input id="ord-pickup" class="form-input" value="' + escapeHtml(d.pickupAddress) + '" oninput="orderDraft.pickupAddress=this.value" /><button type="button" class="btn-inline" onclick="openMapPicker(\'pickup\')">🗺️ Peta</button><button type="button" class="btn-inline" onclick="useGps()">GPS</button></div></div>' +
+          '<div class="form-group"><label class="form-label">Alamat Tujuan Pengantaran</label><div class="addr-row"><input id="ord-dropoff" class="form-input" placeholder="Ketik atau pilih dari Peta" value="' + escapeHtml(d.dropoffAddress) + '" oninput="orderDraft.dropoffAddress=this.value;orderDraft.dropoffCoord=null;scheduleAutoDistance()" /><button type="button" class="btn-inline" onclick="openMapPicker(\'dropoff\')">🗺️ Peta</button></div><div class="coord-ready" id="ord-route-status">Ketuk 🗺️ Peta untuk pilih titik &amp; isi otomatis.</div></div>' +
+          '<div class="form-group"><label class="form-label">Estimasi Jarak (Km)</label><input id="ord-dist" type="number" step="0.5" min="0.5" class="form-input" value="' + d.distanceKm + '" oninput="orderDraft.distanceKm=Math.max(0.5,Number(this.value)||1);syncOrderTotalsDOM()" /></div>' +
+          '<div class="form-group"><label class="form-label">Metode Pembayaran</label><select class="form-select" onchange="orderDraft.payMethod=this.value"><option value="Tunai/COD">Tunai / COD</option><option value="Saldo SambongGo">Saldo SambongGo</option></select></div>' +
+          '<div class="route-summary" id="ord-summary-box">' + buildOrderSummaryHtml(pr) + '</div>' +
+          '<button type="button" id="ord-submit-btn" class="btn-primary btn-full" onclick="submitOrder()">Pesan Sekarang • ' + formatRp(pr.total) + '</button>'
+        );
+      }
+      function changeOrderMerchant(id) {
+        if (!orderDraft) return;
+        orderDraft.merchantId = id;
+        var m = findUserById(id);
+        if (m) orderDraft.pickupAddress = m.storeAddress || m.name;
+        orderDraft.cart = {};
+        renderOrderModal();
+      }
+      function changeCartQty(menuId, delta) {
+        if (!orderDraft) return;
+        var next = Math.max(0, Number(orderDraft.cart[menuId] || 0) + delta);
+        if (next === 0) delete orderDraft.cart[menuId]; else orderDraft.cart[menuId] = next;
+        var btn = document.querySelector('.qty-btn[onclick*="\'' + menuId + '\'"]');
+        if (btn && btn.parentElement) btn.parentElement.querySelector(".qty-val").textContent = String(next);
+        syncOrderTotalsDOM();
+      }
+      function useGps() {
+        if (!navigator.geolocation) { showToast("GPS tidak didukung."); return; }
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          if (!orderDraft) return;
+          var lat = pos.coords.latitude, lng = pos.coords.longitude;
+          orderDraft.pickupCoord = { lat: lat, lng: lng };
+          reverseGeocode(lat, lng, function (addr) {
+            orderDraft.pickupAddress = addr;
+            var pickEl = document.getElementById("ord-pickup");
+            if (pickEl) pickEl.value = addr;
+            autoCalcOrderDistance(true);
+          });
+        }, function () { showToast("Gagal mengambil GPS."); });
+      }
+      function submitOrder() {
+        var cu = findUserById(state.currentUserId);
+        if (!cu) { closeModal(); openAuthModal("Customer", "login"); showToast("Silakan login Customer dulu."); return; }
+        var d = orderDraft;
+        if (!d || !d.dropoffAddress.trim()) { showToast("Masukkan atau pilih alamat tujuan."); return; }
+        var pr = calcOrderPricing(d);
+        if (d.type === "catalog" && pr.itemSubtotal <= 0) { showToast("Pilih minimal 1 menu."); return; }
+        if (d.payMethod === "Saldo SambongGo" && Number(cu.saldo || 0) < pr.total) { showToast("Saldo tidak mencukupi."); return; }
+        if (d.payMethod === "Saldo SambongGo") cu.saldo = Number(cu.saldo || 0) - pr.total;
+
+        var oid = "ORD-" + Math.floor(1000 + Math.random() * 9000);
+        state.orders.unshift({
+          id: oid, serviceName: d.serviceName,
+          route: d.pickupAddress + " → " + d.dropoffAddress,
+          merchantId: d.type === "catalog" ? d.merchantId : "",
+          customer: cu.name, customerId: cu.id, driver: "", driverId: "",
+          price: pr.total, payMethod: d.payMethod, status: "Menunggu Driver", time: getTimeNow()
+        });
+        addLog("Order #" + oid + " (" + d.serviceName + ") dibuat.");
+        flushShard("users_registry"); flushShard("orders_live");
+        closeModal(); renderBalance(); renderPortal();
+        showToast("Order #" + oid + " dibuat (" + formatRp(pr.total) + ")!");
+      }
+      function acceptOrder(orderId) {
+        var cd = findUserById(state.currentDriverId), ord = findOrderById(orderId);
+        if (!cd || !ord) return;
+        ord.status = "Diproses"; ord.driver = cd.name; ord.driverId = cd.id;
+        flushShard("orders_live"); renderPortal(); showToast("Order #" + ord.id + " diterima!");
+      }
+      function completeOrder(orderId) {
+        var cd = findUserById(state.currentDriverId), ord = findOrderById(orderId);
+        if (!ord) return;
+        ord.status = "Selesai";
+        if (cd) cd.saldo = Number(cd.saldo || 0) + Math.round(Number(ord.price || 0) * 0.9);
+        flushShard("users_registry"); flushShard("orders_live"); renderBalance(); renderPortal();
+        showToast("Order #" + ord.id + " selesai!");
+      }
+
+      /* ================= AUTH (LOGIN & DAFTAR DRIVER / MERCHANT / CUSTOMER) ================= */
+      function openModal(title, html) {
+        document.getElementById("modal-title").textContent = title;
+        document.getElementById("modal-body").innerHTML = html;
+        document.getElementById("modal-overlay").classList.add("active");
+      }
+      function closeModal() { document.getElementById("modal-overlay").classList.remove("active"); }
+
+      function openAuthModal(role, mode) {
+        mode = mode || "login";
+        var canRegister = role !== "Admin";
+        var tabs = canRegister
+          ? '<div class="tab-bar"><button type="button" class="tab-btn ' + (mode === "login" ? "active" : "") + '" onclick="openAuthModal(\'' + role + '\',\'login\')">Masuk</button><button type="button" class="tab-btn ' + (mode === "register" ? "active" : "") + '" onclick="openAuthModal(\'' + role + '\',\'register\')">Daftar ' + role + '</button></div>'
+          : '';
+        if (mode === "register" && canRegister) {
+          var extraField = role === "Driver"
+            ? '<div class="form-group"><label class="form-label">Nomor Plat Kendaraan</label><input id="reg-extra" class="form-input" placeholder="S 1234 AB" /></div>'
+            : (role === "Merchant" ? '<div class="form-group"><label class="form-label">Alamat Toko / Warung</label><input id="reg-extra" class="form-input" placeholder="Jl. Basuki Rahmad, Tuban" /></div>' : '');
+          openModal("Daftar " + role + " Baru", tabs +
+            '<div class="form-group"><label class="form-label">' + (role === "Merchant" ? "Nama Toko / Warung" : "Nama Lengkap") + '</label><input id="reg-name" class="form-input" placeholder="Nama lengkap / usaha" /></div>' +
+            '<div class="form-group"><label class="form-label">No. HP / WhatsApp</label><input id="reg-phone" class="form-input" placeholder="0812xxxxxxxx" /></div>' +
+            '<div class="form-group"><label class="form-label">Buat PIN (6 angka)</label><input id="reg-pin" type="password" class="form-input" placeholder="123456" /></div>' +
+            extraField +
+            '<button type="button" class="btn-primary btn-full" onclick="submitRegister(\'' + role + '\')">Daftar &amp; Masuk</button>'
+          );
+          return;
+        }
+        openModal("Masuk " + role, tabs +
+          '<div class="form-group"><label class="form-label">No. HP</label><input id="auth-phone" class="form-input" placeholder="081234567890" /></div>' +
+          '<div class="form-group"><label class="form-label">PIN</label><input id="auth-pin" type="password" class="form-input" placeholder="PIN Anda" /></div>' +
+          '<button type="button" class="btn-primary btn-full" onclick="submitAuth(\'' + role + '\')">Masuk</button>'
+        );
+      }
+      function submitRegister(role) {
+        var name = (document.getElementById("reg-name").value || "").trim();
+        var phone = (document.getElementById("reg-phone").value || "").trim();
+        var pin = (document.getElementById("reg-pin").value || "").trim();
+        var extraEl = document.getElementById("reg-extra");
+        var extra = extraEl ? extraEl.value.trim() : "";
+        if (!name || !phone || pin.length < 4) { showToast("Lengkapi nama, No. HP, dan PIN min. 4 digit."); return; }
+        if (state.users.some(function (u) { return u.role === role && u.phone === phone; })) {
+          showToast("No. HP sudah terdaftar sebagai " + role + "."); return;
+        }
+        var prefix = role === "Driver" ? "DRV-" : (role === "Merchant" ? "MRC-" : "USR-");
+        var newUser = { id: prefix + Date.now().toString().slice(-4), name: name, phone: phone, role: role, pin: pin, saldo: 0, poin: 0 };
+        if (role === "Driver") { newUser.isOnline = true; newUser.plateNumber = extra || "-"; }
+        if (role === "Merchant") { newUser.isOpen = true; newUser.storeAddress = extra || "Ronggomulyo, Tuban"; }
+        state.users.push(newUser);
+        if (role === "Customer") state.currentUserId = newUser.id;
+        if (role === "Driver") state.currentDriverId = newUser.id;
+        if (role === "Merchant") state.currentMerchantId = newUser.id;
+        state.activePortal = role.toLowerCase();
+        addLog(role + " baru terdaftar: " + name);
+        flushShard("users_registry");
+        closeModal(); renderBalance(); renderPortal();
+        showToast("Berhasil daftar sebagai " + role + "!");
+      }
+      function submitAuth(role) {
+        var phone = (document.getElementById("auth-phone").value || "").trim();
+        var pin = (document.getElementById("auth-pin").value || "").trim();
+        var u = state.users.find(function (x) { return x.role === role && x.phone === phone && String(x.pin) === pin; });
+        if (!u) { showToast("No. HP atau PIN salah."); return; }
+        if (role === "Customer") state.currentUserId = u.id;
+        if (role === "Driver") state.currentDriverId = u.id;
+        if (role === "Merchant") state.currentMerchantId = u.id;
+        if (role === "Admin") state.currentAdminId = u.id;
+        state.activePortal = role.toLowerCase();
+        saveLocal(); closeModal(); renderBalance(); renderPortal();
+        showToast("Selamat datang, " + u.name + "!");
+      }
+      function logoutRole(role) {
+        if (role === "Customer") state.currentUserId = "";
+        if (role === "Driver") state.currentDriverId = "";
+        if (role === "Merchant") state.currentMerchantId = "";
+        if (role === "Admin") state.currentAdminId = "";
+        saveLocal(); renderBalance(); renderPortal();
+      }
+
+      /* ================= WALLET & NOTIF ================= */
+      function openTopupModal() {
+        var cu = findUserById(state.currentUserId);
+        if (!cu) { openAuthModal("Customer", "login"); return; }
+        openModal("Top Up Saldo",
+          '<div class="form-group"><label class="form-label">Nominal (Rp)</label><input id="topup-amt" type="number" class="form-input" value="50000" /></div>' +
+          '<button type="button" class="btn-primary btn-full" onclick="submitTopup()">Tambah Saldo</button>'
+        );
+      }
+      function submitTopup() {
+        var cu = findUserById(state.currentUserId);
+        var amt = Math.max(0, Number(document.getElementById("topup-amt").value) || 0);
+        if (!cu || amt < 1000) return;
+        cu.saldo = Number(cu.saldo || 0) + amt;
+        flushShard("users_registry"); closeModal(); renderBalance(); renderPortal();
+        showToast("Saldo bertambah " + formatRp(amt));
+      }
+      function openWithdrawModal() {
+        var cu = findUserById(state.currentUserId);
+        if (!cu) { openAuthModal("Customer", "login"); return; }
+        openModal("Tarik Saldo",
+          '<div class="form-group"><label class="form-label">Nominal (Rp)</label><input id="wd-amt" type="number" class="form-input" value="20000" /></div>' +
+          '<button type="button" class="btn-primary btn-full" onclick="submitWithdraw()">Ajukan Tarik</button>'
+        );
+      }
+      function submitWithdraw() {
+        var cu = findUserById(state.currentUserId);
+        var amt = Math.max(0, Number(document.getElementById("wd-amt").value) || 0);
+        if (!cu || amt < 1000 || amt > Number(cu.saldo || 0)) { showToast("Saldo tidak cukup."); return; }
+        cu.saldo = Number(cu.saldo || 0) - amt;
+        flushShard("users_registry"); closeModal(); renderBalance(); renderPortal();
+        showToast("Penarikan " + formatRp(amt) + " diproses.");
+      }
+      function openNotifications() {
+        openModal("Notifikasi", state.logs.slice(0, 8).map(function (l) {
+          return '<div class="item-card-col"><div class="portal-row"><span class="item-name">' + escapeHtml(l.text) + '</span><span class="item-meta">' + escapeHtml(l.time) + '</span></div></div>';
+        }).join(""));
+      }
+
+      /* ================= GLOBALS & BOOT ================= */
+      window.toggleThemeMode = toggleThemeMode;
+      window.switchPortal = switchPortal;
+      window.switchBottomTab = switchBottomTab;
+      window.openAuthModal = openAuthModal;
+      window.submitAuth = submitAuth;
+      window.submitRegister = submitRegister;
+      window.logoutRole = logoutRole;
+      window.saveAdminSettings = saveAdminSettings;
+      window.openTopupModal = openTopupModal;
+      window.submitTopup = submitTopup;
+      window.openWithdrawModal = openWithdrawModal;
+      window.submitWithdraw = submitWithdraw;
+      window.openNotifications = openNotifications;
+      window.closeModal = closeModal;
+      window.openServiceOrderModal = openServiceOrderModal;
+      window.changeOrderMerchant = changeOrderMerchant;
+      window.changeCartQty = changeCartQty;
+      window.useGps = useGps;
+      window.openMapPicker = openMapPicker;
+      window.closeMapPicker = closeMapPicker;
+      window.centerMapToGps = centerMapToGps;
+      window.confirmMapPick = confirmMapPick;
+      window.autoCalcOrderDistance = autoCalcOrderDistance;
+      window.scheduleAutoDistance = scheduleAutoDistance;
+      window.submitOrder = submitOrder;
+      window.acceptOrder = acceptOrder;
+      window.completeOrder = completeOrder;
+
+      var savedTheme = "dark";
+      try { savedTheme = localStorage.getItem(THEME_KEY) || "dark"; } catch (e) {}
+      applyTheme(savedTheme);
+      renderPromoBannerAndBadge();
+      renderServicesGrid();
+      renderPromoCarousel();
+      renderBalance();
+      renderPortal();
+      initFirebase();
+    })();
+  </script>
+</body>
+</html>
