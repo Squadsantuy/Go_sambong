@@ -829,18 +829,68 @@ window.SG = window.SG || {};
   window.requestNotifyPermission = SG.requestNotifyPermission;
   window.syncOrderTotalsDOM = SG.syncOrderTotalsDOM;
 
-  var savedTheme = "dark";
-  try { savedTheme = localStorage.getItem(SG.CONFIG.THEME_KEY) || "dark"; } catch (e) {}
-  SG.ensureProviders();
-  SG.applyTheme(savedTheme);
-  SG.seedKnownOrders(SG.state.orders);
-  SG.updateNotifBadge();
-  SG.renderPromoBannerAndBadge();
-  SG.renderServicesGrid();
-  SG.renderPromoCarousel();
-  SG.renderBalance();
-  SG.renderPortal();
-  SG.initFirebase();
+    /* ================= FIREBASE GUARD & BOOT ================= */
+  SG.setCloudStatusBadge = function (text, mode) {
+    var el =
+      document.getElementById("cloud-status") ||
+      document.querySelector(".status-pill") ||
+      document.getElementById("header-cloud-status");
+    if (el) {
+      el.textContent = text;
+      el.setAttribute("data-mode", mode || "local");
+    }
+  };
+
+  SG.bootApp = function () {
+    var savedTheme = "dark";
+    try {
+      savedTheme = localStorage.getItem(SG.CONFIG.THEME_KEY) || "dark";
+    } catch (e) {}
+
+    SG.ensureProviders();
+    SG.applyTheme(savedTheme);
+    if (typeof SG.seedKnownOrders === "function") SG.seedKnownOrders(SG.state.orders || []);
+    if (typeof SG.updateNotifBadge === "function") SG.updateNotifBadge();
+    SG.renderPromoBannerAndBadge();
+    SG.renderServicesGrid();
+    SG.renderPromoCarousel();
+    SG.renderBalance();
+    SG.renderPortal();
+
+    SG.setCloudStatusBadge("Menghubungkan...", "connecting");
+
+    if (typeof SG.initFirebase === "function") {
+      try {
+        var initRes = SG.initFirebase();
+        if (initRes && typeof initRes.catch === "function") {
+          initRes.catch(function () {
+            SG.setCloudStatusBadge("Lokal (Offline)", "local");
+          });
+        }
+      } catch (e) {
+        SG.setCloudStatusBadge("Lokal (Offline)", "local");
+      }
+    } else {
+      SG.setCloudStatusBadge("Lokal", "local");
+    }
+
+    setTimeout(function () {
+      var el =
+        document.getElementById("cloud-status") ||
+        document.querySelector(".status-pill") ||
+        document.getElementById("header-cloud-status");
+      var currentTxt = el ? (el.textContent || "") : "";
+      if (!SG.db && currentTxt.indexOf("Menghubungkan") !== -1) {
+        SG.setCloudStatusBadge("Lokal • Cek Koneksi", "local");
+      }
+      SG.renderPromoBannerAndBadge();
+      SG.renderServicesGrid();
+      SG.renderPromoCarousel();
+      SG.renderPortal();
+    }, 4000);
+  };
+
+  SG.bootApp();
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
