@@ -90,20 +90,21 @@ window.SG = window.SG || {};
     if (!order || !SG.state) return true;
     var kind = order.kind || "ojek";
     if (kind === "merchant") {
-      var cm = SG.findUserById(SG.state.currentMerchantId);
-      if (cm && cm.isOpen === false) return false;
+      var m = order.merchantId ? SG.findUserById(order.merchantId) : SG.findUserById(SG.state.currentMerchantId);
+      if (m && m.isOpen === false) return false;
     } else if (kind === "laundry") {
-      var lnd = SG.state.laundries && SG.state.laundries[0];
+      var lnd = (SG.state.laundries && SG.state.laundries.find(function (x) { return x.id === order.laundryId; })) || (SG.state.laundries && SG.state.laundries[0]);
       if (lnd && lnd.isActive === false) return false;
     } else if (kind === "tukang") {
-      var tkg = SG.state.tukangs && SG.state.tukangs[0];
+      var tkg = (SG.state.tukangs && SG.state.tukangs.find(function (x) { return x.id === order.tukangId; })) || (SG.state.tukangs && SG.state.tukangs[0]);
       if (tkg && tkg.isActive === false) return false;
     } else if (kind === "ojek") {
-      var cd = SG.findUserById(SG.state.currentDriverId);
+      var cd = order.driverId ? SG.findUserById(order.driverId) : SG.findUserById(SG.state.currentDriverId);
       if (cd && cd.isOnline === false) return false;
     }
     return true;
   };
+
 
   SG.notifyOrderUpdate = function (order, title, body) {
     if (!order) return;
